@@ -177,3 +177,8 @@
   font-size: 0.6875rem;
   color: var(--slds-g-color-on-surface-1, #5c5c5c);
 }
+
+.license-toggle {
+  display: block;
+  margin-top: 0.5rem;
+}

@@ -1,61 +1,17 @@
 @IsTest
 private class LimitsControllerTest {
-  /**
-   * A user for the test. admin = false: a profile that isn't an admin's, because installing the package
-   * "for admins only" gives the System Administrator profile every package permission, Manage Limit Alerts included.
-   */
-  private static User person(String alias, String permissionSet, Boolean admin) {
-    Id profileId = admin
-      ? UserInfo.getProfileId()
-      : [
-          SELECT Id
-          FROM Profile
-          WHERE
-            UserLicense.Name = 'Salesforce'
-            AND PermissionsModifyAllData = FALSE
-            AND PermissionsCustomizeApplication = FALSE
-          ORDER BY Name
-          LIMIT 1
-        ]
-        .Id;
-    User u = new User(
-      Alias = alias,
-      Email = alias + '@example.com',
-      EmailEncodingKey = 'UTF-8',
-      FirstName = 'Test',
-      LastName = alias.capitalize(),
-      LanguageLocaleKey = 'en_US',
-      LocaleSidKey = 'en_US',
-      ProfileId = profileId,
-      TimeZoneSidKey = 'Asia/Kolkata',
-      Username = alias + '-' + System.now().getTime() + '@example.com'
-    );
-    insert u;
-    if (permissionSet != null) {
-      insert new PermissionSetAssignment(
-        AssigneeId = u.Id,
-        PermissionSetId = [
-          SELECT Id
-          FROM PermissionSet
-          WHERE Name = :permissionSet AND NamespacePrefix = :namespace()
-          LIMIT 1
-        ]
-        .Id
-      );
-    }
-    return u;
+  private static User viewer() {
+    return LimitsTestData.user('slviewr', new List<String>{ LimitsTestData.VIEWER }, true);
   }
 
-  /** The package's namespace when installed (sflimits), null in a plain org. */
-  private static String namespace() {
-    String cls = String.valueOf(LimitsControllerTest.class);
-    return cls.contains('.') ? cls.substringBefore('.') : null;
+  private static User manager() {
+    return LimitsTestData.user('slmangr', new List<String>{ LimitsTestData.MANAGER }, true);
   }
 
   @IsTest
   static void aViewerSeesTheLimitsButCantChangeTheAlerts() {
-    User viewer = person('slviewr', 'Salesforce_Limits_Viewer', false);
-    System.runAs(viewer) {
+    User v = viewer();
+    System.runAs(v) {
       LimitsService.Overview o = LimitsController.getOverview();
       Assert.isFalse(o.main.isEmpty());
       LimitsController.AlertSettings a = LimitsController.getAlertSettings();
@@ -66,7 +22,7 @@ private class LimitsControllerTest {
       for (Integer step = 0; step < 3; step++) {
         try {
           if (step == 0) {
-            LimitsController.saveAlertSettings(true, 90, new List<Id>{ viewer.Id });
+            LimitsController.saveAlertSettings(true, 90, new List<Id>{ v.Id });
           } else if (step == 1) {
             LimitsController.findPeople('Test');
           } else {
@@ -82,10 +38,23 @@ private class LimitsControllerTest {
   }
 
   @IsTest
+  static void withoutSetupAccessTheRestStillShowsWithANote() {
+    User v = LimitsTestData.user('slnoset', new List<String>{ LimitsTestData.VIEWER }, false);
+    System.runAs(v) {
+      LimitsService.Overview o = LimitsController.getOverview();
+      Assert.isFalse(o.main.isEmpty(), 'org limits need no setup access');
+      Assert.isFalse(o.notes.isEmpty(), 'the hidden parts are named');
+      for (String n : o.notes) {
+        Assert.isTrue(n.contains(':'), n);
+      }
+    }
+  }
+
+  @IsTest
   static void aManagerTurnsTheAlertsOnFindsPeopleAndTestsThem() {
-    User manager = person('slmangr', 'Salesforce_Limits_Manager', true);
-    User other = person('slother', null, true);
-    System.runAs(manager) {
+    User m = manager();
+    User other = LimitsTestData.user('slother', new List<String>(), false);
+    System.runAs(m) {
       List<LimitsController.Person> found = LimitsController.findPeople('Test Slother');
       Assert.areEqual(1, found.size(), 'by full name');
       Assert.areEqual(other.Id, found[0].id);
@@ -93,13 +62,15 @@ private class LimitsControllerTest {
       Assert.areEqual(1, LimitsController.findPeople('slother@exam').size(), 'by email');
       Assert.isTrue(LimitsController.findPeople('s').isEmpty(), 'two letters at least');
       Assert.isTrue(LimitsController.findPeople('%').isEmpty());
+      Assert.isTrue(LimitsController.findPeople('%_').isEmpty(), '% and _ match only themselves');
       Assert.isTrue(LimitsController.findPeople(null).isEmpty());
+      Assert.isTrue(LimitsController.findPeople('x'.repeat(500)).isEmpty(), 'long text is cut, not an error');
 
       Test.startTest();
       LimitsController.AlertSettings a = LimitsController.saveAlertSettings(
         true,
         85,
-        new List<Id>{ other.Id, manager.Id, other.Id }
+        new List<Id>{ other.Id, m.Id, other.Id }
       );
       Assert.isTrue(a.canManage);
       Assert.isTrue(a.enabled);
@@ -124,23 +95,32 @@ private class LimitsControllerTest {
       Assert.isFalse(a.scheduled, 'the hourly job stopped');
       Test.stopTest();
     }
+    Limits_Alert_Setting__c s = LimitsAlerts.settings();
+    Assert.areEqual(85, s.Level__c, 'saved by the manager');
+    Assert.areEqual(String.valueOf(other.Id), s.Recipients__c);
   }
 
   @IsTest
   static void mistakesAreExplained() {
-    User manager = person('slmangr', 'Salesforce_Limits_Manager', true);
-    System.runAs(manager) {
+    User m = manager();
+    List<Id> eleven = new List<Id>();
+    for (Integer i = 0; i < 11; i++) {
+      eleven.add('005' + String.valueOf(i + 1).leftPad(12, '0'));
+    }
+    System.runAs(m) {
       List<String> said = new List<String>();
-      for (Integer step = 0; step < 5; step++) {
+      for (Integer step = 0; step < 6; step++) {
         try {
           if (step == 0) {
-            LimitsController.saveAlertSettings(true, 20, new List<Id>{ manager.Id });
+            LimitsController.saveAlertSettings(true, 20, new List<Id>{ m.Id });
           } else if (step == 1) {
-            LimitsController.saveAlertSettings(true, null, new List<Id>{ manager.Id });
+            LimitsController.saveAlertSettings(true, null, new List<Id>{ m.Id });
           } else if (step == 2) {
             LimitsController.saveAlertSettings(true, 90, new List<Id>());
           } else if (step == 3) {
             LimitsController.saveAlertSettings(true, 90, null);
+          } else if (step == 4) {
+            LimitsController.saveAlertSettings(true, 90, eleven);
           } else {
             LimitsController.sendTestAlert();
           }
@@ -153,7 +133,8 @@ private class LimitsControllerTest {
       Assert.isTrue(said[1].contains('between'), said[1]);
       Assert.isTrue(said[2].contains('at least one person'), said[2]);
       Assert.isTrue(said[3].contains('at least one person'), said[3]);
-      Assert.isTrue(said[4].contains('Save at least one person'), said[4]);
+      Assert.isTrue(said[4].contains('at most 10'), said[4]);
+      Assert.isTrue(said[5].contains('Save at least one person'), said[5]);
       // off with nobody picked is fine
       Assert.isFalse(LimitsController.saveAlertSettings(false, 90, null).enabled);
     }

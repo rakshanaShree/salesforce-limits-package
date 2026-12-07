@@ -16,7 +16,7 @@ Also available as a browser extension for Chrome and Edge, which works in any or
 - **Closest to the limit:** the three fullest limits at the top, in green, orange or red.
 - **Storage and daily limits:** data and file storage, API requests, async Apex, platform events, single and mass
   emails, workflow emails, Bulk API, public file link views and bandwidth, permission sets.
-- **Licenses:** user licenses and permission set licenses in use.
+- **Licenses:** user and permission set licenses with seats in use; "Show unused licenses" lists the rest.
 - **Code and jobs:** Apex code size against the 6,000,000-character limit, static resources, scheduled Apex jobs.
 - **Public file links:** how many, how often they were opened, and the most opened ones.
 - **All other org limits** (60+), fullest first, with a search box.
@@ -42,8 +42,8 @@ Also available as a browser extension for Chrome and Edge, which works in any or
 - **Your own access.** Every query runs in user mode (`WITH USER_MODE`) and every class is `with sharing`, so people
   see only what their own permissions allow.
 - **Read-only, except two things:** the package's own protected custom setting (alert level, people, last email day),
-  written only by its own code and only by people with the **Manage Limit Alerts** custom permission; and the alert
-  emails.
+  written only by its own code after checking the **Manage Limit Alerts** custom permission; and the alert emails.
+  The hourly job checks every time that the manager who turned alerts on is still allowed to.
 - **One scheduled job,** "Salesforce Limits alerts", only while alerts are on. It runs as the manager who turned them
   on. Turning alerts off removes it.
 - **Uninstall** removes everything: the custom setting, the job's class, the tab and the permission sets. Remove the

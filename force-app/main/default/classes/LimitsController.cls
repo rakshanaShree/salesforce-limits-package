@@ -3,7 +3,9 @@
  * with the "Manage Limit Alerts" custom permission (in "Salesforce Limits Manager") can change the alerts.
  */
 public with sharing class LimitsController {
-  public static final String MANAGE = 'Manage_Limit_Alerts';
+  public static final String MANAGE = LimitsAlerts.MANAGE;
+  /** Longest people search text. */
+  public static final Integer MAX_TERM = 80;
 
   public class Person {
     @AuraEnabled
@@ -60,14 +62,21 @@ public with sharing class LimitsController {
     if (level == null || level < 50 || level > 99) {
       throw message('Choose a level between 50% and 99%.');
     }
-    List<Person> people = people(recipientIds);
+    // each Id once, and the count checked before anything is read
+    List<Id> unique = new List<Id>();
+    for (Id i : recipientIds == null ? new List<Id>() : recipientIds) {
+      if (i != null && !unique.contains(i)) {
+        unique.add(i);
+      }
+      if (unique.size() > LimitsAlerts.MAX_RECIPIENTS) {
+        throw message(
+          'Pick at most ' + LimitsAlerts.MAX_RECIPIENTS + ' people.'
+        );
+      }
+    }
+    List<Person> people = people(unique);
     if (enabled == true && people.isEmpty()) {
       throw message('Pick at least one person to email.');
-    }
-    if (people.size() > LimitsAlerts.MAX_RECIPIENTS) {
-      throw message(
-        'Pick at most ' + LimitsAlerts.MAX_RECIPIENTS + ' people.'
-      );
     }
     try {
       Limits_Alert_Setting__c s = LimitsAlerts.settings();
@@ -78,7 +87,7 @@ public with sharing class LimitsController {
         ids.add(p.id);
       }
       s.Recipients__c = String.join(ids, ',');
-      upsert as system s; // the package's own protected setting; guarded by Manage Limit Alerts above
+      LimitsAlerts.save(s); // checks Manage Limit Alerts again before writing
       if (s.Enabled__c) {
         LimitsAlerts.schedule();
       } else {
@@ -94,7 +103,7 @@ public with sharing class LimitsController {
   @AuraEnabled
   public static List<Person> findPeople(String term) {
     requireManage();
-    String t = term == null ? '' : term.normalizeSpace();
+    String t = term == null ? '' : term.normalizeSpace().left(MAX_TERM);
     List<Person> out = new List<Person>();
     if (t.length() < 2) {
       return out;
@@ -191,8 +200,9 @@ public with sharing class LimitsController {
     return p;
   }
 
+  /** The Manage Limit Alerts custom permission and access to the alert setting. */
   public static Boolean canManage() {
-    return FeatureManagement.checkPermission(MANAGE);
+    return LimitsAlerts.canChange();
   }
 
   private static void requireManage() {

@@ -65,6 +65,7 @@ export default class LimitsBoard extends LightningElement {
   error;
   search = "";
   showAllMore = false;
+  showUnusedLicenses = false;
 
   // alert form (managers)
   formEnabled = false;
@@ -148,16 +149,55 @@ export default class LimitsBoard extends LightningElement {
     return (this.overview?.code || []).map(view);
   }
 
+  /** Licenses with seats in use; the unused ones (0 used) only after "Show unused". */
   get licenses() {
-    return (this.overview?.licenses || []).map(view);
+    return this.shownLicenses(this.overview?.licenses);
   }
 
   get permLicenses() {
-    return (this.overview?.permLicenses || []).map(view);
+    return this.shownLicenses(this.overview?.permLicenses);
+  }
+
+  shownLicenses(list) {
+    return (list || [])
+      .filter((l) => this.showUnusedLicenses || l.used > 0)
+      .map(view);
+  }
+
+  get hasPermLicenses() {
+    return this.permLicenses.length > 0;
+  }
+
+  get unusedLicenseCount() {
+    const o = this.overview;
+    if (!o) return 0;
+    return [...(o.licenses || []), ...(o.permLicenses || [])].filter(
+      (l) => !(l.used > 0)
+    ).length;
   }
 
   get hasLicenses() {
-    return this.licenses.length > 0 || this.permLicenses.length > 0;
+    const o = this.overview;
+    return !!o && (o.licenses || []).length + (o.permLicenses || []).length > 0;
+  }
+
+  get licenseToggleLabel() {
+    const n = this.unusedLicenseCount;
+    return this.showUnusedLicenses
+      ? "Hide unused licenses"
+      : `Show ${n} unused ${n === 1 ? "license" : "licenses"}`;
+  }
+
+  get canToggleLicenses() {
+    return this.unusedLicenseCount > 0;
+  }
+
+  get noLicenseInUse() {
+    return !this.showUnusedLicenses && this.licenses.length + this.permLicenses.length === 0;
+  }
+
+  handleToggleLicenses() {
+    this.showUnusedLicenses = !this.showUnusedLicenses;
   }
 
   get fileLinks() {

@@ -347,13 +347,13 @@ public with sharing class LimitsService {
   }
 
   private static Long staticResourceSize() {
-    Object b = [
-        SELECT SUM(BodyLength) b
-        FROM StaticResource
-        WHERE NamespacePrefix = NULL
-        WITH USER_MODE
-      ][0]
-      .get('b');
+    List<AggregateResult> rows = [
+      SELECT SUM(BodyLength) b
+      FROM StaticResource
+      WHERE NamespacePrefix = NULL
+      WITH USER_MODE
+    ];
+    Object b = rows.isEmpty() ? null : rows.get(0).get('b');
     return b == null ? 0 : ((Decimal) b).longValue();
   }
 

@@ -67,13 +67,24 @@
                   <c-limit-tile key={i.key} item={i}></c-limit-tile>
                 </template>
               </div>
-              <template lwc:if={permLicenses.length}>
+              <template lwc:if={noLicenseInUse}>
+                <p class="quiet">No license has seats in use.</p>
+              </template>
+              <template lwc:if={hasPermLicenses}>
                 <h4 class="sub-title">Permission set licenses</h4>
                 <div class="grid">
                   <template for:each={permLicenses} for:item="i">
                     <c-limit-tile key={i.key} item={i}></c-limit-tile>
                   </template>
                 </div>
+              </template>
+              <template lwc:if={canToggleLicenses}>
+                <lightning-button
+                  class="license-toggle"
+                  variant="base"
+                  label={licenseToggleLabel}
+                  onclick={handleToggleLicenses}
+                ></lightning-button>
               </template>
             </section>
           </template>

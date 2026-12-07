@@ -33,8 +33,8 @@ const OVERVIEW = {
     item("HourlyODataCallout", "Hourly O Data Callout", 9000, 10000)
   ],
   code: [item("ApexCode", "Apex code size", 1200000, 6000000, "chars")],
-  licenses: [item("UL:Salesforce", "Salesforce", 10, 10)],
-  permLicenses: [],
+  licenses: [item("UL:Salesforce", "Salesforce", 10, 10), item("UL:Chatter Free", "Chatter Free", 0, 5000)],
+  permLicenses: [item("PSL:Scheduler", "Scheduler", 0, 10)],
   fileLinks: [item("FileLinks", "Public file links", 4, null)],
   topLinks: [{ name: "Price list.pdf", views: 12, lastViewed: "2026-12-01T00:00:00.000Z" }],
   notes: []
@@ -89,6 +89,27 @@ describe("c-limits-board", () => {
     expect(root.querySelector(".notes")).toBeNull();
   });
 
+  it("shows licenses in use, and the unused ones on request", async () => {
+    const el = await board();
+    const root = el.shadowRoot;
+    const keys = () => [...root.querySelectorAll("c-limit-tile")].map((t) => t.item.key).filter((k) => /^(UL|PSL):/.test(k));
+    expect(keys()).toEqual(["UL:Salesforce"]);
+    expect(root.querySelector(".sub-title")).toBeNull();
+    const toggle = root.querySelector(".license-toggle");
+    expect(toggle.label).toBe("Show 2 unused licenses");
+    toggle.click();
+    await flush();
+    expect(keys()).toEqual(["UL:Salesforce", "UL:Chatter Free", "PSL:Scheduler"]);
+    expect(root.querySelector(".sub-title").textContent).toBe("Permission set licenses");
+    expect(root.querySelector(".license-toggle").label).toBe("Hide unused licenses");
+  });
+
+  it("says when no license is in use", async () => {
+    const el = await board(MANAGER, { ...OVERVIEW, licenses: [item("UL:Chatter Free", "Chatter Free", 0, 5000)], permLicenses: [] });
+    expect(el.shadowRoot.textContent).toContain("No license has seats in use.");
+    expect(el.shadowRoot.querySelector(".license-toggle").label).toBe("Show 1 unused license");
+  });
+
   it("finds a limit by name", async () => {
     const el = await board();
     const input = el.shadowRoot.querySelector(".more-search");
@@ -107,6 +128,7 @@ describe("c-limits-board", () => {
     const el = await board(MANAGER, {
       ...OVERVIEW,
       licenses: [],
+      permLicenses: [],
       code: [],
       notes: ['Licenses: you need "View Setup and Configuration" to see this.']
     });

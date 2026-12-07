@@ -12,6 +12,8 @@ public with sharing class LimitsAlerts implements Schedulable {
   public static final String CRON = '0 15 * * * ?';
   public static final Integer DEFAULT_LEVEL = 90;
   public static final Integer MAX_RECIPIENTS = 10;
+  /** The custom permission (in the Salesforce Limits Manager permission set) needed to change the alerts. */
+  public static final String MANAGE = 'Manage_Limit_Alerts';
 
   /** Why the last send failed (for the tab's test button). */
   public static String lastError;
@@ -24,6 +26,9 @@ public with sharing class LimitsAlerts implements Schedulable {
   @TestVisible
   private static List<Messaging.SingleEmailMessage> testSent = new List<Messaging.SingleEmailMessage>();
 
+  public class LimitsAlertsException extends Exception {
+  }
+
   public void execute(SchedulableContext sc) {
     check(System.today());
   }
@@ -32,6 +37,10 @@ public with sharing class LimitsAlerts implements Schedulable {
   public static Integer check(Date today) {
     Limits_Alert_Setting__c s = settings();
     if (s.Enabled__c != true) {
+      return 0;
+    }
+    // the job runs as the manager who turned the alerts on: if they lost the right to manage them, it stops here
+    if (!canChange()) {
       return 0;
     }
     List<Id> to = recipientIds(s.Recipients__c);
@@ -48,13 +57,35 @@ public with sharing class LimitsAlerts implements Schedulable {
     }
     s.Last_Sent_On__c = today;
     s.Last_Count__c = over.size();
-    upsert as system s; // the package's own protected setting; only this code writes it
+    save(s);
     return over.size();
   }
 
   /** The limits now. */
   public static LimitsService.Overview read() {
     return testOverview != null ? testOverview : LimitsService.overview();
+  }
+
+  /**
+   * This user may change the alerts: the Manage Limit Alerts custom permission and access to the alert setting
+   * (both in the Salesforce Limits Manager permission set). Checked before every write of the setting.
+   */
+  public static Boolean canChange() {
+    return FeatureManagement.checkPermission(MANAGE) &&
+      Limits_Alert_Setting__c.SObjectType.getDescribe(SObjectDescribeOptions.DEFERRED)
+        .isAccessible();
+  }
+
+  /**
+   * Saves the package's own PROTECTED custom setting. System mode on purpose: subscriber users can't create or edit a
+   * custom setting without "Customize Application", and this record is the package's internal configuration, not
+   * customer data. Callers check canChange() first (LimitsController.saveAlertSettings, check()).
+   */
+  public static void save(Limits_Alert_Setting__c s) {
+    if (!canChange()) {
+      throw new LimitsAlertsException('Not allowed to change the Salesforce Limits alerts.');
+    }
+    upsert as system s;
   }
 
   /** The org-wide alert settings (a new, unsaved one when there are none yet). */
@@ -269,7 +300,15 @@ public with sharing class LimitsAlerts implements Schedulable {
   public static void unschedule() {
     Id i = jobId();
     if (i != null) {
-      System.abortJob(i);
+      try {
+        System.abortJob(i);
+      } catch (Exception e) {
+        throw new LimitsAlertsException(
+          'The hourly check was started by someone else and could not be stopped. Ask an admin to delete "' +
+          JOB_NAME +
+          '" in Setup → Scheduled Jobs.'
+        );
+      }
     }
   }
 

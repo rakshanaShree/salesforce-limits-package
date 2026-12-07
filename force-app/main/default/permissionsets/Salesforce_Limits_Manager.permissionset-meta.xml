@@ -12,6 +12,10 @@
         <enabled>true</enabled>
         <name>Manage_Limit_Alerts</name>
     </customPermissions>
+    <customSettingAccesses>
+        <enabled>true</enabled>
+        <name>Limits_Alert_Setting__c</name>
+    </customSettingAccesses>
     <description>Everything in Salesforce Limits Viewer, plus turning the email alerts on or off and choosing who gets them. Also needs the user permission "View Setup and Configuration".</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Salesforce Limits Manager</label>
