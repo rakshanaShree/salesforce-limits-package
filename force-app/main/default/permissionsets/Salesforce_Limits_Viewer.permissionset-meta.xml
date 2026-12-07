@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Salesforce_Limits</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+    <classAccesses>
+        <apexClass>LimitsController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <description>See the Salesforce Limits app and tab. Licenses, Apex code size and scheduled jobs also need the user permission "View Setup and Configuration".</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Salesforce Limits Viewer</label>
+    <tabSettings>
+        <tab>Salesforce_Limits</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

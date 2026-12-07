@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<PermissionSet xmlns="http://soap.sforce.com/2006/04/metadata">
+    <applicationVisibilities>
+        <application>Salesforce_Limits</application>
+        <visible>true</visible>
+    </applicationVisibilities>
+    <classAccesses>
+        <apexClass>LimitsController</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <customPermissions>
+        <enabled>true</enabled>
+        <name>Manage_Limit_Alerts</name>
+    </customPermissions>
+    <description>Everything in Salesforce Limits Viewer, plus turning the email alerts on or off and choosing who gets them. Also needs the user permission "View Setup and Configuration".</description>
+    <hasActivationRequired>false</hasActivationRequired>
+    <label>Salesforce Limits Manager</label>
+    <tabSettings>
+        <tab>Salesforce_Limits</tab>
+        <visibility>Visible</visibility>
+    </tabSettings>
+</PermissionSet>

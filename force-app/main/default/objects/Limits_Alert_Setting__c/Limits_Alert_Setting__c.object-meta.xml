@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <customSettingsType>Hierarchy</customSettingsType>
+    <description>Salesforce Limits alert settings for the org: on or off, the level, who gets the email, and when the last alert went out. Written only by the package's Apex.</description>
+    <enableFeeds>false</enableFeeds>
+    <label>Limits Alert Setting</label>
+    <visibility>Protected</visibility>
+</CustomObject>

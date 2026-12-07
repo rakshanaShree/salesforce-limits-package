@@ -1,0 +1,32 @@
+<template>
+  <article class={tileClass}>
+    <div class="head">
+      <h3 class="label" title={item.label}>{item.label}</h3>
+      <template lwc:if={item.hasMax}>
+        <span class={item.badgeClass}>{item.percentText} used</span>
+      </template>
+    </div>
+    <template lwc:if={item.usedBy}>
+      <p class="used-by">{item.usedBy}</p>
+    </template>
+    <p class="amount">
+      <span class="used">{item.usedText}</span>
+      <template lwc:if={item.hasMax}>
+        <span class="max"> of {item.maxText}</span>
+      </template>
+    </p>
+    <template lwc:if={item.hasMax}>
+      <div
+        class="bar"
+        role="progressbar"
+        aria-label={item.label}
+        aria-valuemin="0"
+        aria-valuemax="100"
+        aria-valuenow={item.percent}
+      >
+        <div class="fill" style={item.barStyle}></div>
+      </div>
+      <p class="left">{item.leftText}</p>
+    </template>
+  </article>
+</template>

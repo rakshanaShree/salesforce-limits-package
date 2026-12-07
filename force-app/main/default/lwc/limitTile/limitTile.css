@@ -1,0 +1,132 @@
+:host {
+  display: block;
+}
+
+.limit {
+  height: 100%;
+  padding: 0.75rem 0.875rem;
+  border: 1px solid var(--slds-g-color-border-1, #e5e5e5);
+  border-top: 3px solid #2e844a;
+  border-radius: 0.5rem;
+  background: var(--slds-g-color-surface-container-1, #fff);
+}
+
+.limit_warn {
+  border-top-color: #dd7a01;
+}
+
+.limit_high {
+  border-top-color: #ba0517;
+}
+
+.limit_none {
+  border-top-color: #747474;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.label {
+  font-weight: 700;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.badge {
+  flex: none;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.badge_ok {
+  background: #ebf7e6;
+  color: #2e844a;
+}
+
+.badge_warn {
+  background: #fef1e6;
+  color: #8c4b02;
+}
+
+.badge_high {
+  background: #feded8;
+  color: #ba0517;
+}
+
+.used-by {
+  margin-top: 0.125rem;
+  font-size: 0.75rem;
+  color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.amount {
+  margin-top: 0.5rem;
+}
+
+.used {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.max {
+  font-size: 0.8125rem;
+  color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.bar {
+  margin-top: 0.375rem;
+  height: 0.375rem;
+  border-radius: 999px;
+  background: #e5e5e5;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  border-radius: 999px;
+  background: #2e844a;
+}
+
+.limit_warn .fill {
+  background: #dd7a01;
+}
+
+.limit_high .fill {
+  background: #ba0517;
+}
+
+.left {
+  margin-top: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--slds-g-color-on-surface-1, #5c5c5c);
+}
+
+.limit_compact {
+  padding: 0.5rem 0.75rem;
+  border-top-width: 1px;
+  border-left: 3px solid #2e844a;
+}
+
+.limit_compact.limit_warn {
+  border-left-color: #dd7a01;
+}
+
+.limit_compact.limit_high {
+  border-left-color: #ba0517;
+}
+
+.limit_compact .used {
+  font-size: 0.9375rem;
+}
+
+.limit_compact .amount {
+  margin-top: 0.25rem;
+}

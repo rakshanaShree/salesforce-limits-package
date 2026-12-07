@@ -1,0 +1,9 @@
+# Salesforce Code Analyzer settings for this package.
+# The package has no flows, so the Flow engine (which needs Python) is off; Jest tests aren't part of the package.
+engines:
+  flow:
+    disable_engine: true
+ignores:
+  files:
+    - "**/__tests__/**"
+    - "**/node_modules/**"

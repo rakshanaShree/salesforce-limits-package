@@ -1,0 +1,253 @@
+<template>
+  <div class="board">
+    <lightning-card icon-name="custom:custom67">
+      <div slot="title">
+        <h2 class="title">Salesforce Limits</h2>
+        <template lwc:if={ready}>
+          <p class="sub">{overview.orgName} · as of {asOfText}</p>
+        </template>
+      </div>
+      <lightning-button
+        slot="actions"
+        label="Refresh"
+        icon-name="utility:refresh"
+        onclick={handleRefresh}
+        disabled={loading}
+      ></lightning-button>
+
+      <div class="slds-p-horizontal_medium">
+        <template lwc:if={loading}>
+          <div class="loading">
+            <lightning-spinner
+              alternative-text="Reading the limits"
+              size="small"
+            ></lightning-spinner>
+          </div>
+        </template>
+
+        <template lwc:if={error}>
+          <div class="problem" role="alert">{error}</div>
+        </template>
+
+        <template lwc:if={ready}>
+          <template lwc:if={hasNotes}>
+            <div class="notes" role="status">
+              <p class="notes-title">Some parts are hidden for you:</p>
+              <ul>
+                <template for:each={notes} for:item="n">
+                  <li key={n}>{n}</li>
+                </template>
+              </ul>
+            </div>
+          </template>
+
+          <section class="section">
+            <h3 class="section-title">Closest to the limit</h3>
+            <div class="grid grid_3">
+              <template for:each={closest} for:item="i">
+                <c-limit-tile key={i.key} item={i}></c-limit-tile>
+              </template>
+            </div>
+          </section>
+
+          <section class="section">
+            <h3 class="section-title">Storage and daily limits</h3>
+            <div class="grid">
+              <template for:each={mainLimits} for:item="i">
+                <c-limit-tile key={i.key} item={i}></c-limit-tile>
+              </template>
+            </div>
+          </section>
+
+          <template lwc:if={hasLicenses}>
+            <section class="section">
+              <h3 class="section-title">Licenses</h3>
+              <div class="grid">
+                <template for:each={licenses} for:item="i">
+                  <c-limit-tile key={i.key} item={i}></c-limit-tile>
+                </template>
+              </div>
+              <template lwc:if={permLicenses.length}>
+                <h4 class="sub-title">Permission set licenses</h4>
+                <div class="grid">
+                  <template for:each={permLicenses} for:item="i">
+                    <c-limit-tile key={i.key} item={i}></c-limit-tile>
+                  </template>
+                </div>
+              </template>
+            </section>
+          </template>
+
+          <template lwc:if={codeLimits.length}>
+            <section class="section">
+              <h3 class="section-title">Code and jobs</h3>
+              <div class="grid">
+                <template for:each={codeLimits} for:item="i">
+                  <c-limit-tile key={i.key} item={i}></c-limit-tile>
+                </template>
+              </div>
+            </section>
+          </template>
+
+          <template lwc:if={hasFileLinks}>
+            <section class="section">
+              <h3 class="section-title">Public file links</h3>
+              <div class="grid">
+                <template for:each={fileLinks} for:item="i">
+                  <c-limit-tile key={i.key} item={i}></c-limit-tile>
+                </template>
+              </div>
+              <template lwc:if={hasTopLinks}>
+                <table class="links slds-table slds-table_cell-buffer slds-table_bordered">
+                  <caption class="slds-assistive-text">Most opened public file links</caption>
+                  <thead>
+                    <tr>
+                      <th scope="col">Most opened links</th>
+                      <th scope="col">Opens</th>
+                      <th scope="col">Last opened</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template for:each={topLinks} for:item="l">
+                      <tr key={l.key}>
+                        <td class="slds-truncate" title={l.name}>{l.name}</td>
+                        <td>{l.views}</td>
+                        <td>{l.lastViewed}</td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </template>
+            </section>
+          </template>
+
+          <section class="section">
+            <div class="more-head">
+              <h3 class="section-title">All other org limits ({moreCount})</h3>
+              <lightning-input
+                class="more-search"
+                type="search"
+                label="Find a limit"
+                variant="label-hidden"
+                placeholder="Find a limit"
+                value={search}
+                onchange={handleSearch}
+              ></lightning-input>
+            </div>
+            <div class="grid grid_compact">
+              <template for:each={shownMore} for:item="i">
+                <c-limit-tile key={i.key} item={i} compact></c-limit-tile>
+              </template>
+            </div>
+            <template lwc:if={noMoreMatch}>
+              <p class="quiet">No limit matches "{search}".</p>
+            </template>
+            <template lwc:if={canShowAllMore}>
+              <lightning-button
+                class="show-all"
+                variant="base"
+                label="Show all"
+                onclick={handleShowAll}
+              ></lightning-button>
+            </template>
+          </section>
+        </template>
+      </div>
+    </lightning-card>
+
+    <template lwc:if={alerts}>
+      <lightning-card title="Email alerts" icon-name="utility:notification" class="alerts">
+        <div class="slds-p-horizontal_medium">
+          <p class="summary">{alertSummary} {lastSentText}</p>
+          <template lwc:if={jobMissing}>
+            <p class="problem">The hourly check isn't running. Press Save to start it again.</p>
+          </template>
+
+          <template lwc:if={canManage}>
+            <div class="form">
+              <lightning-input
+                class="enabled"
+                type="toggle"
+                label="Email when a limit is nearly full"
+                checked={formEnabled}
+                onchange={handleEnabled}
+                message-toggle-active="On"
+                message-toggle-inactive="Off"
+              ></lightning-input>
+              <lightning-combobox
+                class="level"
+                label="Alert at"
+                value={formLevel}
+                options={levelOptions}
+                onchange={handleLevel}
+              ></lightning-combobox>
+
+              <div class="people">
+                <lightning-input
+                  type="search"
+                  label="Who gets the email"
+                  placeholder="Type a name or email"
+                  value={peopleTerm}
+                  onchange={handlePeopleTerm}
+                  disabled={peopleFull}
+                  field-level-help="Active users in this org. Emails to users don't count toward the org's daily email limit."
+                ></lightning-input>
+                <template lwc:if={hasFound}>
+                  <ul class="found" role="listbox" aria-label="People found">
+                    <template for:each={foundShown} for:item="p">
+                      <li key={p.id} role="presentation">
+                        <button
+                          type="button"
+                          role="option"
+                          class="found-btn"
+                          data-id={p.id}
+                          title={p.title}
+                          onclick={handlePick}
+                        >
+                          <span class="found-name">{p.name}</span>
+                          <span class="found-email">{p.email}</span>
+                        </button>
+                      </li>
+                    </template>
+                  </ul>
+                </template>
+                <lightning-pill-container
+                  items={pills}
+                  onitemremove={handleRemovePerson}
+                ></lightning-pill-container>
+              </div>
+
+              <div class="form-actions">
+                <lightning-button
+                  variant="brand"
+                  label="Save"
+                  onclick={handleSave}
+                  disabled={saveDisabled}
+                ></lightning-button>
+                <lightning-button
+                  label="Send a test email"
+                  onclick={handleTest}
+                  disabled={testDisabled}
+                ></lightning-button>
+              </div>
+              <p class="quiet">
+                The check runs every hour. Each person gets at most one email a day, plus another the same day only
+                when more limits cross the level. Licenses never alert.
+              </p>
+            </div>
+          </template>
+          <template lwc:else>
+            <p class="quiet">
+              To change the alerts, ask your Salesforce admin for the "Salesforce Limits Manager" permission set.
+            </p>
+          </template>
+        </div>
+      </lightning-card>
+    </template>
+
+    <p class="foot">
+      Salesforce Limits reads this org's limits with your own access. Nothing leaves the org. Not affiliated with
+      or endorsed by Salesforce.
+    </p>
+  </div>
+</template>

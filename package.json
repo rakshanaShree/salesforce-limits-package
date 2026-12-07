@@ -1,0 +1,16 @@
+{
+  "name": "salesforce-limits-package",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Salesforce managed package: every limit and license of the org in one tab, with hourly email alerts",
+  "license": "MIT",
+  "author": "Rakshana",
+  "homepage": "https://github.com/rakshanaShree/salesforce-limits-package",
+  "scripts": {
+    "test": "sfdx-lwc-jest",
+    "scan": "sf code-analyzer run --workspace force-app --rule-selector Recommended --rule-selector Security --output-file code-analyzer-report.html"
+  },
+  "devDependencies": {
+    "@salesforce/sfdx-lwc-jest": "^7.0.0"
+  }
+}
