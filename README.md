@@ -6,6 +6,8 @@ On a busy enterprise org, with many integrations, flows, batch jobs and millions
 stop the business: API requests run out and integrations fail, or data storage fills up and records can't be saved.
 Salesforce Limits shows them all in one place and emails your admins when one is nearly full.
 
+![The Salesforce Limits tab](docs/images/salesforce-limits-tab.png)
+
 Also available as a browser extension for Chrome and Edge, which works in any org with nothing installed:
 [rakshanaShree/salesforce-limits](https://github.com/rakshanaShree/salesforce-limits).
 

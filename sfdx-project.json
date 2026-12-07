@@ -6,11 +6,16 @@
       "package": "Salesforce Limits",
       "versionName": "Version 1.0",
       "versionNumber": "1.0.0.NEXT",
-      "versionDescription": "Every limit and license of the org in one tab, with hourly email alerts."
+      "versionDescription": "Every limit and license of the org in one Lightning tab, with hourly email alerts before a limit runs out."
     }
   ],
   "name": "salesforce-limits-package",
-  "namespace": "",
+  "namespace": "sflimits",
   "sfdcLoginUrl": "https://login.salesforce.com",
-  "sourceApiVersion": "65.0"
+  "sourceApiVersion": "65.0",
+  "packageAliases": {
+    "Salesforce Limits": "0HodN0000000gwvSAA",
+    "Salesforce Limits@1.0.0-1": "04tdN000000UP5pQAG",
+    "Salesforce Limits@1.0.0-2": "04tdN000000UP7RQAW"
+  }
 }

@@ -1,6 +1,23 @@
 @IsTest
 private class LimitsControllerTest {
-  private static User person(String alias, String permissionSet) {
+  /**
+   * A user for the test. admin = false: a profile that isn't an admin's, because installing the package
+   * "for admins only" gives the System Administrator profile every package permission, Manage Limit Alerts included.
+   */
+  private static User person(String alias, String permissionSet, Boolean admin) {
+    Id profileId = admin
+      ? UserInfo.getProfileId()
+      : [
+          SELECT Id
+          FROM Profile
+          WHERE
+            UserLicense.Name = 'Salesforce'
+            AND PermissionsModifyAllData = FALSE
+            AND PermissionsCustomizeApplication = FALSE
+          ORDER BY Name
+          LIMIT 1
+        ]
+        .Id;
     User u = new User(
       Alias = alias,
       Email = alias + '@example.com',
@@ -9,7 +26,7 @@ private class LimitsControllerTest {
       LastName = alias.capitalize(),
       LanguageLocaleKey = 'en_US',
       LocaleSidKey = 'en_US',
-      ProfileId = UserInfo.getProfileId(),
+      ProfileId = profileId,
       TimeZoneSidKey = 'Asia/Kolkata',
       Username = alias + '-' + System.now().getTime() + '@example.com'
     );
@@ -20,7 +37,7 @@ private class LimitsControllerTest {
         PermissionSetId = [
           SELECT Id
           FROM PermissionSet
-          WHERE Name = :permissionSet
+          WHERE Name = :permissionSet AND NamespacePrefix = :namespace()
           LIMIT 1
         ]
         .Id
@@ -29,9 +46,15 @@ private class LimitsControllerTest {
     return u;
   }
 
+  /** The package's namespace when installed (sflimits), null in a plain org. */
+  private static String namespace() {
+    String cls = String.valueOf(LimitsControllerTest.class);
+    return cls.contains('.') ? cls.substringBefore('.') : null;
+  }
+
   @IsTest
   static void aViewerSeesTheLimitsButCantChangeTheAlerts() {
-    User viewer = person('slviewr', 'Salesforce_Limits_Viewer');
+    User viewer = person('slviewr', 'Salesforce_Limits_Viewer', false);
     System.runAs(viewer) {
       LimitsService.Overview o = LimitsController.getOverview();
       Assert.isFalse(o.main.isEmpty());
@@ -60,8 +83,8 @@ private class LimitsControllerTest {
 
   @IsTest
   static void aManagerTurnsTheAlertsOnFindsPeopleAndTestsThem() {
-    User manager = person('slmangr', 'Salesforce_Limits_Manager');
-    User other = person('slother', null);
+    User manager = person('slmangr', 'Salesforce_Limits_Manager', true);
+    User other = person('slother', null, true);
     System.runAs(manager) {
       List<LimitsController.Person> found = LimitsController.findPeople('Test Slother');
       Assert.areEqual(1, found.size(), 'by full name');
@@ -105,7 +128,7 @@ private class LimitsControllerTest {
 
   @IsTest
   static void mistakesAreExplained() {
-    User manager = person('slmangr', 'Salesforce_Limits_Manager');
+    User manager = person('slmangr', 'Salesforce_Limits_Manager', true);
     System.runAs(manager) {
       List<String> said = new List<String>();
       for (Integer step = 0; step < 5; step++) {
