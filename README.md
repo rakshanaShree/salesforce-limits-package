@@ -26,7 +26,11 @@ Also available as a browser extension for Chrome and Edge, which works in any or
 
 ## Install and set up
 
-1. Install the package (AppExchange listing coming; until then, the install link from the latest release).
+1. Install version 1.0.0 (AppExchange listing coming):
+   - Production or Developer Edition: https://login.salesforce.com/packaging/installPackage.apexp?p0=04tdN000000UP93QAG
+   - Sandbox: https://test.salesforce.com/packaging/installPackage.apexp?p0=04tdN000000UP93QAG
+
+   Choose **Install for Admins Only**, then give other people a permission set.
 2. Assign a permission set:
    - **Salesforce Limits Viewer:** sees the app and tab.
    - **Salesforce Limits Manager:** also turns the alerts on or off and chooses who gets them.
